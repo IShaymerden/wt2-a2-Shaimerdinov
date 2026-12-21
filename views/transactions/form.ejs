@@ -1,0 +1,19 @@
+<% const title=item?'Edit transaction':'New transaction' %>
+<%- include('../partials/header',{title,section:'transactions'}) %>
+<section class="narrow">
+<a href="/transactions">← Transactions</a><h1><%= title %></h1>
+<form class="card grid" method="post" action="/transactions<%= item?'/'+item.id:'' %>">
+<% for(const key of Object.keys(schema)){ const rule=schema[key] %>
+<label class="<%= key==='note'?'wide':'' %>"><%= key[0].toUpperCase()+key.slice(1) %><%= rule.required?'':' (optional)' %>
+<% if(rule.type==='enum'){ %>
+<select name="<%= key %>" required><option value="">Choose <%= key %></option>
+<% for(const value of rule.values){ %><option value="<%= value %>" <%= values[key]===value?'selected':'' %>><%= value[0].toUpperCase()+value.slice(1) %></option><% } %>
+</select>
+<% }else if(key==='note'){ %>
+<textarea name="note" rows="2" maxlength="<%= rule.max %>" placeholder="Add a short description"><%= values.note %></textarea>
+<% }else{ %>
+<input name="<%= key %>" type="<%= rule.type %>" required max="<%= rule.max %>" value="<%= values[key] %>" <% if(key==='amount'){ %>min="<%= rule.min %>" step="0.01" placeholder="0.00"<% } %>>
+<% } %><em><%= errors[key] %></em></label>
+<% } %>
+<div class="actions wide"><button><%= item?'Save changes':'Create transaction' %></button><a href="/transactions<%= item?'/'+item.id:'' %>">Cancel</a></div>
+</form></section><%- include('../partials/footer') %>

@@ -1,8 +1,8 @@
 {
   "name": "wt2-4-shaimerdinov",
-  "version": "1.0.0",
-  "description": "Personal Finance Tracker - Assignment 1",
-  "main": "server.js",
+  "version": "2.0.0",
+  "description": "Personal Finance Tracker - Assignment 2",
+  "main": "app.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
@@ -10,5 +10,11 @@
   },
   "author": "Iskander Shaimerdinov",
   "license": "ISC",
-  "dependencies": {}
+  "dependencies": {
+    "ejs": "^7.0.2",
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "supertest": "^7.3.2"
+  }
 }
