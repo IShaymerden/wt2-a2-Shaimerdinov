@@ -1,0 +1,30 @@
+<%- include('../partials/header',{title:'Transactions',section:'transactions'}) %>
+<small>Personal finance</small>
+<div class="bar"><h1>Transactions</h1><a class="btn" href="/transactions/new">＋ New transaction</a></div>
+<% if(deleted){ %><p class="notice">Transaction deleted</p><% } %>
+<form class="filters" method="get">
+<label>Search<input type="search" name="q" maxlength="200" placeholder="Note, category, currency…" value="<%= filters.q %>"></label>
+<% for(const [key,label] of [['type','Type'],['sort','Sort by'],['order','Order']]){ %>
+<label><%= label %><select name="<%= key %>">
+<% if(key==='type'){ %><option value="">All types</option><% } %>
+<% for(const value of query[key].values){ %><option value="<%= value %>" <%= filters[key]===value?'selected':'' %>><%= ({createdAt:'Created',asc:'Ascending',desc:'Descending'})[value]||value[0].toUpperCase()+value.slice(1) %></option><% } %>
+</select></label><% } %>
+<input type="hidden" name="limit" value="<%= filters.limit %>">
+<button>Apply</button><a href="/transactions">Reset</a>
+</form>
+<div class="sheet"><table class="ledger">
+<thead><tr><th>Category</th><th>Note</th><th>Date</th><th>Type</th><th>Amount</th></tr></thead>
+<tbody>
+<% for(const row of rows){ %>
+<tr><td><a href="/transactions/<%= row.id %>"><%= row.category %> ↗</a></td>
+<td><%= row.note||'—' %></td><td><%= row.date %></td>
+<td><span class="tag <%= row.type %>"><%= row.type %></span></td>
+<td class="<%= row.type %>"><b><%= row.type==='income'?'+':'−' %><%= money(row.amount) %> <%= row.currency %></b></td></tr>
+<% } %>
+</tbody></table>
+<% if(!rows.length){ %><p class="empty">No transactions on this page. <a href="/transactions">Clear filters</a></p><% } %></div>
+<div class="bar pager"><span><%= total %> transactions · Page <%= filters.page %></span>
+<div class="actions">
+<% if(filters.page>1){ %><a href="<%= link(filters.page-1) %>">← Previous</a><% } %>
+<% if(filters.page*filters.limit<total){ %><a href="<%= link(filters.page+1) %>">Next →</a><% } %>
+</div></div><%- include('../partials/footer') %>
