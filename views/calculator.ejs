@@ -1,0 +1,14 @@
+<%- include('partials/header',{title:'Deposit calculator',section:'calculator'}) %>
+<small>Savings</small><h1>Deposit calculator</h1>
+<form class="card grid" method="get" action="/calculator">
+<% for(const [key,label,min,max] of [['initialAmount','Initial amount',0,1e9],['monthlyTopUp','Monthly top-up',0,1e9],['annualRate','Annual rate (%)',0,100],['months','Months',1,600]]){ %>
+<label><%= label %><input type="number" name="<%= key %>" required min="<%= min %>" max="<%= max %>" step="<%= key==='months'?1:0.01 %>" value="<%= values[key] %>"><em><%= errors[key] %></em></label>
+<% } %>
+<label>Capitalization<select name="capitalization" required><option value="monthly">Monthly</option><option value="none" <%= values.capitalization==='none'?'selected':'' %>>None</option></select><em><%= errors.capitalization %></em></label>
+<button>Calculate →</button></form>
+<% if(result){ %>
+<h2>Final balance &nbsp; <%= money(result.finalBalance) %></h2>
+<p>Contributed <%= money(result.totalContributed) %> · Interest earned <%= money(result.interestEarned) %></p>
+<div class="sheet"><table><thead><tr><th>Month</th><th>Top-up</th><th>Interest</th><th>Balance</th></tr></thead>
+<tbody><% for(const row of result.schedule){ %><tr><td><%= row.month %></td><td><%= money(row.contribution) %></td><td><%= money(row.interest) %></td><td><%= money(row.balance) %></td></tr><% } %></tbody></table></div>
+<% } %><%- include('partials/footer') %>

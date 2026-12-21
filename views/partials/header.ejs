@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= title %> · Ledger</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><div class="wrap bar">
+<a href="/" class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#cefa80" d="M2 9 10 5v21H2zm10-4 8-4v25h-8zm10 9 8-4v16h-8z"/></svg> Ledger</a>
+<nav>
+<% for(const [href,label] of [['transactions','Transactions'],['calculator','Calculator'],['about','About']]){ %>
+<a href="/<%= href %>" class="<%= section===href?'active':'' %>"><%= label %></a>
+<% } %>
+</nav></div></header>
+<main class="wrap">
