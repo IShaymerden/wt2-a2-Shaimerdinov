@@ -1,0 +1,134 @@
+[
+  {
+    "id": "de24ec6a-b523-4ae3-89cf-128c75d57a20",
+    "amount": 8650,
+    "type": "expense",
+    "category": "Groceries",
+    "date": "2026-12-18",
+    "currency": "KZT",
+    "note": "Weekly market",
+    "createdAt": "2026-12-18T10:00:00.000Z",
+    "updatedAt": "2026-12-18T10:00:00.000Z"
+  },
+  {
+    "id": "de24ec6a-b523-4ae3-89cf-128c75d57a21",
+    "amount": 240000,
+    "type": "income",
+    "category": "Salary",
+    "date": "2026-12-17",
+    "currency": "KZT",
+    "note": "December payroll",
+    "createdAt": "2026-12-17T10:00:00.000Z",
+    "updatedAt": "2026-12-17T10:00:00.000Z"
+  },
+  {
+    "id": "de24ec6a-b523-4ae3-89cf-128c75d57a22",
+    "amount": 1800,
+    "type": "expense",
+    "category": "Transport",
+    "date": "2026-12-16",
+    "currency": "KZT",
+    "note": "Metro pass",
+    "createdAt": "2026-12-16T10:00:00.000Z",
+    "updatedAt": "2026-12-16T10:00:00.000Z"
+  },
+  {
+    "id": "de24ec6a-b523-4ae3-89cf-128c75d57a23",
+    "amount": 4290,
+    "type": "expense",
+    "category": "Dining",
+    "date": "2026-12-15",
+    "currency": "KZT",
+    "note": "Lunch at Central",
+    "createdAt": "2026-12-15T10:00:00.000Z",
+    "updatedAt": "2026-12-15T10:00:00.000Z"
+  },
+  {
+    "id": "de24ec6a-b523-4ae3-89cf-128c75d57a24",
+    "amount": 95000,
+    "type": "expense",
+    "category": "Housing",
+    "date": "2026-12-14",
+    "currency": "KZT",
+    "note": "Apartment rent",
+    "createdAt": "2026-12-14T10:00:00.000Z",
+    "updatedAt": "2026-12-14T10:00:00.000Z"
+  },
+  {
+    "id": "de24ec6a-b523-4ae3-89cf-128c75d57a25",
+    "amount": 38000,
+    "type": "income",
+    "category": "Freelance",
+    "date": "2026-12-13",
+    "currency": "KZT",
+    "note": "Website design",
+    "createdAt": "2026-12-13T10:00:00.000Z",
+    "updatedAt": "2026-12-13T10:00:00.000Z"
+  },
+  {
+    "id": "de24ec6a-b523-4ae3-89cf-128c75d57a26",
+    "amount": 17500,
+    "type": "expense",
+    "category": "Education",
+    "date": "2026-12-12",
+    "currency": "KZT",
+    "note": "JavaScript course",
+    "createdAt": "2026-12-12T10:00:00.000Z",
+    "updatedAt": "2026-12-12T10:00:00.000Z"
+  },
+  {
+    "id": "de24ec6a-b523-4ae3-89cf-128c75d57a27",
+    "amount": 3500,
+    "type": "expense",
+    "category": "Dining",
+    "date": "2026-12-11",
+    "currency": "KZT",
+    "note": "Coffee with Iskander Shaimerdinov",
+    "createdAt": "2026-12-11T10:00:00.000Z",
+    "updatedAt": "2026-12-11T10:00:00.000Z"
+  },
+  {
+    "id": "de24ec6a-b523-4ae3-89cf-128c75d57a28",
+    "amount": 8200,
+    "type": "expense",
+    "category": "Groceries",
+    "date": "2026-12-10",
+    "currency": "KZT",
+    "note": "Fruit and vegetables",
+    "createdAt": "2026-12-10T10:00:00.000Z",
+    "updatedAt": "2026-12-10T10:00:00.000Z"
+  },
+  {
+    "id": "de24ec6a-b523-4ae3-89cf-128c75d57a29",
+    "amount": 18,
+    "type": "expense",
+    "category": "Education",
+    "date": "2026-12-09",
+    "currency": "USD",
+    "note": "Online workshop",
+    "createdAt": "2026-12-09T10:00:00.000Z",
+    "updatedAt": "2026-12-09T10:00:00.000Z"
+  },
+  {
+    "id": "de24ec6a-b523-4ae3-89cf-128c75d57a30",
+    "amount": 12000,
+    "type": "expense",
+    "category": "Transport",
+    "date": "2026-12-08",
+    "currency": "KZT",
+    "note": "Rail ticket",
+    "createdAt": "2026-12-08T10:00:00.000Z",
+    "updatedAt": "2026-12-08T10:00:00.000Z"
+  },
+  {
+    "id": "de24ec6a-b523-4ae3-89cf-128c75d57a31",
+    "amount": 35000,
+    "type": "income",
+    "category": "Freelance",
+    "date": "2026-12-07",
+    "currency": "KZT",
+    "note": "Logo commission",
+    "createdAt": "2026-12-07T10:00:00.000Z",
+    "updatedAt": "2026-12-07T10:00:00.000Z"
+  }
+]
