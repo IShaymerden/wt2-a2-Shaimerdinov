@@ -2,7 +2,10 @@ const service = require("../services/transactions.service");
 const missing = require("../middlewares/not-found");
 exports.list = async (req, res) => {
   const filters = req.validated;
-  filters.limit ||= res.locals.api ? Number.MAX_SAFE_INTEGER : 8;
+  filters.limit ||=
+    res.locals.api && req.query.page === undefined
+      ? Number.MAX_SAFE_INTEGER
+      : 8;
   const { rows, total } = await service.list(filters);
   if (res.locals.api) return res.json(rows);
   const link = (page) =>

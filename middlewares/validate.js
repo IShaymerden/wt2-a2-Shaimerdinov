@@ -36,10 +36,14 @@ module.exports = function validate(schema, source = "body") {
         errors[key] = "Supply one value.";
         continue;
       }
+      if (rule.type === "string" && typeof input === "number") {
+        errors[key] = "Enter text.";
+        continue;
+      }
       const value = String(input ?? "").trim();
       if (
         input === undefined ||
-        (!value && (source === "body" || key === "type" || key === "q"))
+        (!value && (source === "body" || rule.default === ""))
       ) {
         if (rule.required) errors[key] = "This field is required.";
         else values[key] = rule.default ?? "";

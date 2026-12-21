@@ -149,3 +149,23 @@ test("A1 deposit API and HTML schedule", async () => {
   await client.get("/api/calculate").expect(400);
   await client.get("/calculator?months=-1").expect(400);
 });
+test("API returns all rows by default and paginates on request", async () => {
+  const all = await client.get(api).expect(200);
+  const page = await client.get(api + "?page=2").expect(200);
+  assert.deepEqual(page.body, all.body.slice(8, 16));
+});
+test("concurrent inserts both survive the repository write queue", async () => {
+  const responses = await Promise.all(
+    [1, 2].map((i) =>
+      client
+        .post(base)
+        .send({ ...sample, note: "queue " + i })
+        .expect(303),
+    ),
+  );
+  for (const response of responses) {
+    const url = response.headers.location.split("?")[0];
+    await client.get(url).expect(200);
+    await client.post(url + "/delete").expect(303);
+  }
+});
