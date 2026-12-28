@@ -1,14 +1,29 @@
-const { test, after } = require("node:test");
+const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const os = require("node:os");
 const request = require("supertest");
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ledger-"));
-const file = path.join(dir, "transactions.json");
-process.env.TRANSACTIONS_FILE = file;
-fs.copyFileSync(path.join(__dirname, "../data/transactions.json"), file);
-after(() => fs.rmSync(dir, { recursive: true, force: true }));
+const schema = "test_" + require("node:crypto").randomBytes(8).toString("hex");
+process.env.PGOPTIONS = "-c search_path=" + schema + ",public";
+const { pool } = require("../db/pool");
+before(async () => {
+  await pool.query("CREATE SCHEMA " + schema);
+  assert.equal(
+    (await pool.query("SELECT current_schema() AS name")).rows[0].name,
+    schema,
+  );
+  for (const name of ["schema", "seed"])
+    await pool.query(
+      fs.readFileSync(path.join(__dirname, "../db/" + name + ".sql"), "utf8"),
+    );
+});
+after(async () => {
+  try {
+    await pool.query("DROP SCHEMA IF EXISTS " + schema + " CASCADE");
+  } finally {
+    await pool.end();
+  }
+});
 const app = require("../app");
 const client = request(app);
 const api = "/api/transactions";
@@ -46,7 +61,7 @@ test("case insensitive search and amount order", async () => {
     .get(api + "?q=GrOcErIeS&type=expense&sort=amount&order=asc")
     .expect(200);
   assert.deepEqual(
-    body.map((t) => t.amount),
+    body.data.map((t) => t.amount),
     [8200, 8650],
   );
 });
@@ -58,9 +73,14 @@ test("pagination preserves filters and order", async () => {
 });
 test("loader returns a record or JSON NotFound", async () => {
   const { body } = await client.get(api).expect(200);
-  const detail = await client.get(api + "/" + body[0].id).expect(200);
-  assert.deepEqual(detail.body, body[0]);
-  for (const url of [api + "/missing", "/api/unknown"]) {
+  const detail = await client.get(api + "/" + body.data[0].id).expect(200);
+  assert.equal(detail.body.id, body.data[0].id);
+  assert.equal(detail.body.receipts.length, 1);
+  await client.get(api + "/bad").expect(400);
+  for (const url of [
+    api + "/00000000-0000-0000-0000-000000000001",
+    "/api/unknown",
+  ]) {
     const r = await client.get(url).expect(404);
     assert.equal(r.body.error, "NotFound");
   }
@@ -119,10 +139,13 @@ test("create, escape script, edit, persist and delete", async () => {
     .expect(303);
   const result = await client.get("/api" + url).expect(200);
   assert.equal(result.body.amount, 42);
-  assert.ok(
-    JSON.parse(fs.readFileSync(file)).some(
-      (t) => t.id === result.body.id && t.amount === 42,
-    ),
+  assert.equal(
+    (
+      await pool.query("SELECT amount FROM transactions WHERE id=$1", [
+        result.body.id,
+      ])
+    ).rows[0].amount,
+    "42.00",
   );
   await client
     .post(url + "/delete")
@@ -149,12 +172,14 @@ test("A1 deposit API and HTML schedule", async () => {
   await client.get("/api/calculate").expect(400);
   await client.get("/calculator?months=-1").expect(400);
 });
-test("API returns all rows by default and paginates on request", async () => {
+test("API returns metadata and a bounded page", async () => {
   const all = await client.get(api).expect(200);
   const page = await client.get(api + "?page=2").expect(200);
-  assert.deepEqual(page.body, all.body.slice(8, 16));
+  assert.deepEqual(all.body.meta, { page: 1, limit: 10, total: 12 });
+  assert.equal(page.body.data.length, 2);
+  await client.get(api + "?limit=51").expect(400);
 });
-test("concurrent inserts both survive the repository write queue", async () => {
+test("concurrent inserts both survive the row locks", async () => {
   const responses = await Promise.all(
     [1, 2].map((i) =>
       client
@@ -168,4 +193,103 @@ test("concurrent inserts both survive the repository write queue", async () => {
     await client.get(url).expect(200);
     await client.post(url + "/delete").expect(303);
   }
+});
+
+const expense = {
+  ...sample,
+  type: "expense",
+  category: "Dining",
+  account: "Cash",
+  amount: 50,
+  note: "demo",
+};
+const balance = async (name) =>
+  Number(
+    (await pool.query("SELECT balance_kzt FROM accounts WHERE name=$1", [name]))
+      .rows[0].balance_kzt,
+  );
+test("rollback after the account CHECK fails leaves no transaction", async () => {
+  const start = await balance("Cash");
+  const r = await client
+    .post(api)
+    .send({ ...expense, amount: start + 1, reference: "rollback" })
+    .expect(400);
+  assert.equal(r.body.message, "Insufficient account balance.");
+  assert.equal(await balance("Cash"), start);
+  assert.equal(
+    (await pool.query("SELECT id FROM transactions WHERE reference='rollback'"))
+      .rowCount,
+    0,
+  );
+});
+test("JSON CRUD, duplicate reference and changing accounts preserve balances", async () => {
+  const start = await balance("Cash"),
+    other = await balance("Main");
+  const row = { ...expense, reference: "demo-ref" };
+  const r = await client.post(api).send(row).expect(201);
+  const url = r.headers.location;
+  assert.equal(url, api + "/" + r.body.id);
+  await client.post(api).send(row).expect(409);
+  assert.equal(await balance("Cash"), start - 50);
+  await client
+    .put(url)
+    .send({ ...row, amount: 70, account: "Main" })
+    .expect(200);
+  assert.equal(await balance("Cash"), start);
+  assert.equal(await balance("Main"), other - 70);
+  await client.delete(url).expect(204);
+  assert.equal(await balance("Main"), other);
+  await client.delete(url).expect(404);
+});
+test("linked receipts forbid deletion, including on HTML pages", async () => {
+  const {
+    headers: { location: url },
+  } = await client.post(api).send(expense).expect(201);
+  await client
+    .post(url + "/receipts")
+    .send({ reference: "CHK1" })
+    .expect(201);
+  assert.equal(
+    (await client.get(url + "/receipts").expect(200)).body[0].reference,
+    "CHK1",
+  );
+  assert.equal((await client.get(url).expect(200)).body.receipts.length, 1);
+  await client.delete(url).expect(409);
+  await client.post(url.slice(4) + "/delete").expect(409);
+});
+test("report respects inclusive dates and rejects reversed periods", async () => {
+  const url = "/api/reports/categories";
+  const r = await client
+    .get(url + "?from=2026-12-18&to=2026-12-18")
+    .expect(200);
+  assert.equal(r.body[0].totalKzt, "8650.00");
+  await client.get(url + "?from=2026-12-18&to=2026-12-17").expect(400);
+});
+test("provider cache reuses a rate with different amounts and enriches foreign purchases", async (t) => {
+  process.env.EXCHANGE_BASE_URL = "https://example.invalid/rates";
+  const fetchMock = t.mock.method(global, "fetch", async () =>
+    Response.json({ result: "success", base_code: "USD", rates: { KZT: 500 } }),
+  );
+  await client.get("/api/external/rates?q=bad").expect(400);
+  const r = await client.get("/api/external/rates?q=USD&amount=2").expect(200);
+  assert.equal(r.body.amountKzt, "1000.00");
+  const row = await client
+    .post(api)
+    .send({ ...expense, currency: "USD", amount: 3 })
+    .expect(201);
+  assert.equal(row.body.amountKzt, "1500.00");
+  assert.equal(fetchMock.mock.callCount(), 1);
+});
+test("upstream missing, bad JSON, 5xx and timeout map to safe responses", async (t) => {
+  const replies = [
+    new Response("", { status: 404 }),
+    new Response("bad"),
+    new Response("", { status: 500 }),
+  ];
+  t.mock.method(global, "fetch", async () => {
+    if (replies.length) return replies.shift();
+    throw new DOMException("timeout", "TimeoutError");
+  });
+  for (const status of [404, 502, 502, 504])
+    await client.get("/api/external/rates?q=EUR").expect(status);
 });

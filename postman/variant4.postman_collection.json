@@ -1,0 +1,742 @@
+{
+  "info": {
+    "name": "Variant 4 • Ledger A3",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "itemId",
+      "value": ""
+    },
+    {
+      "key": "run",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Filter expenses",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/transactions?type=expense&sort=amount&order=desc&page=1&limit=5",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "transactions"
+          ],
+          "query": [
+            {
+              "key": "type",
+              "value": "expense"
+            },
+            {
+              "key": "sort",
+              "value": "amount"
+            },
+            {
+              "key": "order",
+              "value": "desc"
+            },
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "limit",
+              "value": "5"
+            }
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200)})",
+              "pm.test(\"Response shape\",function(){const d=pm.response.json(); pm.expect(Array.isArray(d.data) && d.meta.limit===5 && typeof d.meta.total===\"number\").to.eql(true)})"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"run\",pm.variables.replaceIn(\"{{$guid}}\"))"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create and remember ID",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/api/transactions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "transactions"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"type\": \"expense\",\n  \"account\": \"Main\",\n  \"amount\": 100,\n  \"currency\": \"KZT\",\n  \"date\": \"2026-12-15\",\n  \"note\": \"Postman\",\n  \"category\": \"Dining\",\n  \"reference\": \"PM-{{run}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",function(){pm.response.to.have.status(201)})",
+              "pm.test(\"Response shape\",function(){const d=pm.response.json(); pm.expect(typeof d.id===\"string\" && d.amount===100).to.eql(true)})",
+              "pm.collectionVariables.set(\"itemId\",pm.response.json().id)",
+              "pm.test(\"Location\",()=>pm.expect(pm.response.headers.get(\"Location\")).to.eql(\"/api/transactions/\"+pm.response.json().id))"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read joined transaction",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/transactions/{{itemId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "transactions",
+            "{{itemId}}"
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200)})",
+              "pm.test(\"Response shape\",function(){const d=pm.response.json(); pm.expect(d.accountDetails.name===\"Main\" && d.categoryDetails.name===\"Dining\" && Array.isArray(d.receipts)).to.eql(true)})"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Duplicate bank reference",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/api/transactions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "transactions"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"type\": \"expense\",\n  \"account\": \"Main\",\n  \"amount\": 100,\n  \"currency\": \"KZT\",\n  \"date\": \"2026-12-15\",\n  \"note\": \"Postman\",\n  \"category\": \"Dining\",\n  \"reference\": \"PM-{{run}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\",function(){pm.response.to.have.status(409)})",
+              "pm.test(\"Response shape\",function(){const d=pm.response.json(); pm.expect(typeof d.error==='string' && typeof d.message==='string').to.eql(true)})"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Replace transaction",
+      "request": {
+        "method": "PUT",
+        "url": {
+          "raw": "{{baseUrl}}/api/transactions/{{itemId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "transactions",
+            "{{itemId}}"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"type\": \"expense\",\n  \"account\": \"Main\",\n  \"amount\": 120,\n  \"currency\": \"KZT\",\n  \"date\": \"2026-12-15\",\n  \"note\": \"Postman\",\n  \"category\": \"Dining\",\n  \"reference\": \"PM-{{run}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200)})",
+              "pm.test(\"Response shape\",function(){const d=pm.response.json(); pm.expect(d.amount===120).to.eql(true)})"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Delete unlinked transaction",
+      "request": {
+        "method": "DELETE",
+        "url": {
+          "raw": "{{baseUrl}}/api/transactions/{{itemId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "transactions",
+            "{{itemId}}"
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\",function(){pm.response.to.have.status(204)})",
+              "pm.test(\"Empty response\",function(){pm.expect(pm.response.text()).to.eql(\"\")})"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Missing transaction",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/transactions/{{itemId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "transactions",
+            "{{itemId}}"
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\",function(){pm.response.to.have.status(404)})",
+              "pm.test(\"Response shape\",function(){const d=pm.response.json(); pm.expect(typeof d.error==='string' && typeof d.message==='string').to.eql(true)})"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Attach a receipt to the seed purchase",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/api/transactions/de24ec6a-b523-4ae3-89cf-128c75d57a20/receipts",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "transactions",
+            "de24ec6a-b523-4ae3-89cf-128c75d57a20",
+            "receipts"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reference\": \"RC-{{run}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",function(){pm.response.to.have.status(201)})",
+              "pm.test(\"Response shape\",function(){const d=pm.response.json(); pm.expect(typeof d.id===\"string\" && !!d.reference).to.eql(true)})"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List receipts",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/transactions/de24ec6a-b523-4ae3-89cf-128c75d57a20/receipts",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "transactions",
+            "de24ec6a-b523-4ae3-89cf-128c75d57a20",
+            "receipts"
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200)})",
+              "pm.test(\"Response shape\",function(){const d=pm.response.json(); pm.expect(Array.isArray(d) && !!d[0].reference).to.eql(true)})"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cannot delete referenced purchase",
+      "request": {
+        "method": "DELETE",
+        "url": {
+          "raw": "{{baseUrl}}/api/transactions/de24ec6a-b523-4ae3-89cf-128c75d57a20",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "transactions",
+            "de24ec6a-b523-4ae3-89cf-128c75d57a20"
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\",function(){pm.response.to.have.status(409)})",
+              "pm.test(\"Response shape\",function(){const d=pm.response.json(); pm.expect(typeof d.error==='string' && typeof d.message==='string').to.eql(true)})"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid amount",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/api/transactions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "transactions"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"type\": \"expense\",\n  \"account\": \"Main\",\n  \"amount\": -1,\n  \"currency\": \"KZT\",\n  \"date\": \"2026-12-15\",\n  \"note\": \"Postman\",\n  \"category\": \"Dining\",\n  \"reference\": \"PM-{{run}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\",function(){pm.response.to.have.status(400)})",
+              "pm.test(\"Response shape\",function(){const d=pm.response.json(); pm.expect(typeof d.error==='string' && typeof d.message==='string').to.eql(true)})"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Malformed UUID",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/transactions/bad-id",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "transactions",
+            "bad-id"
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\",function(){pm.response.to.have.status(400)})",
+              "pm.test(\"Response shape\",function(){const d=pm.response.json(); pm.expect(typeof d.error==='string' && typeof d.message==='string').to.eql(true)})"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Balance rollback",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/api/transactions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "transactions"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"type\": \"expense\",\n  \"account\": \"Main\",\n  \"amount\": 999999999999,\n  \"currency\": \"KZT\",\n  \"date\": \"2026-12-15\",\n  \"note\": \"Postman\",\n  \"category\": \"Dining\",\n  \"reference\": \"PM-{{run}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\",function(){pm.response.to.have.status(400)})",
+              "pm.test(\"Response shape\",function(){const d=pm.response.json(); pm.expect(typeof d.error==='string' && typeof d.message==='string').to.eql(true)})"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Category totals",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/reports/categories?from=2026-12-01&to=2026-12-31",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "reports",
+            "categories"
+          ],
+          "query": [
+            {
+              "key": "from",
+              "value": "2026-12-01"
+            },
+            {
+              "key": "to",
+              "value": "2026-12-31"
+            }
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200)})",
+              "pm.test(\"Response shape\",function(){const d=pm.response.json(); pm.expect(Array.isArray(d) && typeof d[0].totalKzt===\"string\").to.eql(true)})"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "accounts",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts"
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200)})",
+              "pm.test(\"Response shape\",function(){const d=pm.response.json(); pm.expect(Array.isArray(d) && !!d[0].name).to.eql(true)})"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "categories",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/categories",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "categories"
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200)})",
+              "pm.test(\"Response shape\",function(){const d=pm.response.json(); pm.expect(Array.isArray(d) && !!d[0].name).to.eql(true)})"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "USD conversion 1",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/external/rates?q=USD&amount=10",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "external",
+            "rates"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "USD"
+            },
+            {
+              "key": "amount",
+              "value": "10"
+            }
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200)})",
+              "pm.test(\"Response shape\",function(){const d=pm.response.json(); pm.expect(d.currency===\"USD\" && Number(d.amountKzt)>0).to.eql(true)})"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "USD conversion 2",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/external/rates?q=USD&amount=10",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "external",
+            "rates"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "USD"
+            },
+            {
+              "key": "amount",
+              "value": "10"
+            }
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200)})",
+              "pm.test(\"Response shape\",function(){const d=pm.response.json(); pm.expect(d.currency===\"USD\" && Number(d.amountKzt)>0 && d.cache===\"memory\").to.eql(true)})"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid currency",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/external/rates?q=BADCODE",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "external",
+            "rates"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "BADCODE"
+            }
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\",function(){pm.response.to.have.status(400)})",
+              "pm.test(\"Response shape\",function(){const d=pm.response.json(); pm.expect(typeof d.error==='string' && typeof d.message==='string').to.eql(true)})"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "External failure on second instance",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{failureUrl}}/api/external/rates?q=EUR",
+          "host": [
+            "{{failureUrl}}"
+          ],
+          "path": [
+            "api",
+            "external",
+            "rates"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "EUR"
+            }
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 502\",function(){pm.response.to.have.status(502)})",
+              "pm.test(\"Response shape\",function(){const d=pm.response.json(); pm.expect(typeof d.error==='string' && typeof d.message==='string').to.eql(true)})"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

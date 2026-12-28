@@ -6,9 +6,14 @@
 <div class="bar"><small><%= item.category %></small><span class="tag <%= item.type %>"><%= item.type %></span></div>
 <h1><%= money(item.amount) %> <%= item.currency %></h1>
 <dl>
+<dt>Account</dt><dd><%= item.account %></dd>
+<dt>KZT value</dt><dd><%= money(item.amountKzt) %> KZT</dd>
+<dt>Reference</dt><dd><%= item.reference || "—" %></dd>
+<dt>Receipts</dt><dd><%= item.receipts.map(r=>r.reference).join(", ") || "—" %></dd>
 <% for(const [label,value] of [['Date',item.date],['Note',item.note||'—'],['Created',item.createdAt],['Updated',item.updatedAt],['ID',item.id]]){ %>
 <dt><%= label %></dt><dd><%= value %></dd>
 <% } %></dl>
 <div class="bar"><a class="btn" href="/transactions/<%= item.id %>/edit">Edit transaction</a>
 <form method="post" action="/transactions/<%= item.id %>/delete" onsubmit="return confirm('Delete this transaction?')"><button class="danger">Delete</button></form></div>
 </article></section><%- include('../partials/footer') %>
+

@@ -1,0 +1,36 @@
+<%- include('partials/header',{title:'Reports',section:'finance'}) %>
+<small>Ledger · PostgreSQL</small>
+<h1>Financial overview</h1>
+<div class="balances">
+<% for (const a of accounts) { %>
+  <div class="card"><small><%= a.name %></small><strong><%= money(a.balanceKzt) %></strong> KZT</div>
+<% } %>
+</div>
+<section class="card fx">
+  <h2>Currency converter</h2>
+  <form class="grid" action="/finance" method="get">
+    <label>Currency<select name="q">
+    <% for(const code of codes){ %><option <%= code===(filters.q||'USD')?'selected':'' %>><%= code %></option><% } %>
+    </select></label>
+    <label>Amount<input name="amount" type="number" min="0.01" step="0.01" max="999999999999.99" required value="<%= filters.amount %>"></label>
+    <input type="hidden" name="from" value="<%= filters.from %>">
+    <input type="hidden" name="to" value="<%= filters.to %>">
+    <button>Convert to KZT</button>
+    <% if(quote){ %><div><strong><%= money(quote.amountKzt) %> KZT</strong><br>
+    1 <%= quote.currency %> = <%= quote.rateKzt %> KZT · <%= ({miss:'Live rate',local:'Local',memory:'Memory cache',postgres:'Database cache'})[quote.cache] %></div><% } %>
+  </form>
+  <p>Rates by <a href="https://www.exchangerate-api.com/">ExchangeRate-API</a></p>
+</section>
+<h2>Totals by category</h2>
+<form class="range" action="/finance">
+ <label>From<input type="date" name="from" value="<%= filters.from %>"></label>
+ <label>To<input type="date" name="to" value="<%= filters.to %>"></label>
+ <button>Filter</button><a href="/finance">Reset</a>
+</form>
+<div class="sheet"><table>
+<thead><tr><th>Category</th><th>Type</th><th>Entries</th><th>Total · KZT</th></tr></thead>
+<tbody><% for (const row of report){ %>
+<tr><td><%= row.category %></td><td><span class="tag <%= row.type %>"><%= row.type %></span></td><td><%= row.count %></td><td><b><%= money(row.totalKzt) %></b></td></tr>
+<% } %></tbody></table>
+<% if(!report.length){ %><p class="empty">No transactions for this period.</p><% } %></div>
+<%- include('partials/footer') %>
