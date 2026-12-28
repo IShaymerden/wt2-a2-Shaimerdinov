@@ -43,8 +43,12 @@ const schema = {
     },
   },
   currency: { type: "enum", required: true, values: currencies },
-  account:{type:"enum",values:["Main","Cash","Savings","Travel","Study"],default:"Main"},
-  reference:{type:"string",max:80},
+  account: {
+    type: "enum",
+    values: ["Main", "Cash", "Savings", "Travel", "Study"],
+    default: "Main",
+  },
+  reference: { type: "string", max: 80 },
   note: { type: "string", max: 200 },
 };
 const query = {
@@ -70,11 +74,21 @@ async function save(fields, id) {
       { code: "CATEGORY_MISMATCH" },
     );
   }
- const quote=await exchange.convert(fields.currency,fields.amount)
- return repo.save({...fields,amountKzt:quote.amountKzt},id)
+  const quote = await exchange.convert(fields.currency, fields.amount);
+  return repo.save({ ...fields, amountKzt: quote.amountKzt }, id);
 }
-async function report(range){
- if(range.from&&range.to&&range.from>range.to)throw Object.assign(new Error("Invalid date range."),{status:400})
- return repo.report(range)
+async function report(range) {
+  if (range.from && range.to && range.from > range.to)
+    throw Object.assign(new Error("Invalid date range."), { status: 400 });
+  return repo.report(range);
 }
-module.exports={schema,query,today,list:repo.list,find:repo.find,save,remove:repo.remove,report}
+module.exports = {
+  schema,
+  query,
+  today,
+  list: repo.list,
+  find: repo.find,
+  save,
+  remove: repo.remove,
+  report,
+};
