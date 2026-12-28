@@ -73,7 +73,7 @@ if (status.status !== 0)
     "-l",
     path.join(dir, "ledger.log"),
     "-o",
-    "-h 127.0.0.1 -p " + port,
+    "-h 127.0.0.1 -p " + (new URL(process.env.DATABASE_URL).port || port),
     "-w",
     "start",
   );
@@ -81,3 +81,4 @@ execFileSync(process.execPath, [path.join(__dirname, "setup.js")], {
   stdio: "inherit",
 });
 require("../server");
+
