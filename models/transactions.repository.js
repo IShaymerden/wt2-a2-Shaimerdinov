@@ -40,3 +40,48 @@ GROUP BY c.name,t.type
 ORDER BY SUM(t.amount_kzt) DESC,c.name,t.type`,[from||null,to||null])).rows
 }
 module.exports={list,find,report}
+
+async function previous(client,id){
+ return (await client.query(`SELECT a.name,t.account_id,
+ (CASE WHEN t.type='income' THEN -t.amount_kzt ELSE t.amount_kzt END)::text AS reversal,
+ t.amount,t.currency,t.amount_kzt
+ FROM transactions t JOIN accounts a ON a.id=t.account_id WHERE t.id=$1 FOR UPDATE OF t`,[id])).rows[0]
+}
+
+async function save(fields,id){
+ return transaction(async client=>{
+ const old=id?await previous(client,id):null
+ if(id&&!old)return
+ const {account,category,amount,type,date,currency,note,reference}=fields
+ const locks=await accounts.lock(client,old?[old.name,account]:[account])
+ const accountId=locks.get(account)
+ const categoryId=await categories.resolve(client,category,type)
+ if(!accountId||!categoryId)throw Object.assign(new Error('Unknown account or category.'),{status:400,errors:{category:'Check account and category.'}})
+ // Keep historical exchange values when only the note or category changes.
+ const sameAmount=old&&Number(old.amount)===amount&&old.currency===currency
+ const kzt=sameAmount?old.amount_kzt:fields.amountKzt
+ const params=[accountId,categoryId,amount,type,date,currency,note,kzt,reference||null]
+ const result=id?await client.query(`UPDATE transactions SET account_id=$1,category_id=$2,amount=$3,
+ type=$4,date=$5,currency=$6,note=$7,amount_kzt=$8,reference=$9,updated_at=now() WHERE id=$10 RETURNING id`,[...params,id]):
+ await client.query(`INSERT INTO transactions(account_id,category_id,amount,type,date,currency,note,amount_kzt,reference)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,params)
+ // A negative balance raises 23514 here and rolls back the preceding write.
+ const delta=type==='income'?String(kzt):'-'+kzt
+ if(old&&old.account_id!==accountId)await accounts.adjust(client,old.account_id,old.reversal)
+ await client.query('UPDATE accounts SET balance_kzt=balance_kzt+$2::numeric+$3::numeric WHERE id=$1',
+ [accountId,delta,old?.account_id===accountId?old.reversal:0])
+ return find(result.rows[0].id,client)
+ })
+}
+async function remove(id){
+ return transaction(async client=>{
+ const old=await previous(client,id)
+ if(!old)return false
+ await accounts.lock(client,[old.name])
+ await client.query('DELETE FROM transactions WHERE id=$1',[id])
+ await accounts.adjust(client,old.account_id,old.reversal)
+ return true
+ })
+}
+module.exports.save=save
+module.exports.remove=remove
