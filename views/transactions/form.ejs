@@ -9,6 +9,8 @@
 <select name="<%= key %>" required><option value="">Choose <%= key %></option>
 <% for(const value of rule.values){ %><option value="<%= value %>" <%= values[key]===value?'selected':'' %>><%= value[0].toUpperCase()+value.slice(1) %></option><% } %>
 </select>
+<% }else if(key==='reference'){ %>
+<input type="text" name="reference" maxlength="80" value="<%= values.reference %>" placeholder="Optional bank reference">
 <% }else if(key==='note'){ %>
 <textarea name="note" rows="2" maxlength="<%= rule.max %>" placeholder="Add a short description"><%= values.note %></textarea>
 <% }else{ %>
@@ -17,3 +19,4 @@
 <% } %>
 <div class="actions wide"><button><%= item?'Save changes':'Create transaction' %></button><a href="/transactions<%= item?'/'+item.id:'' %>">Cancel</a></div>
 </form></section><%- include('../partials/footer') %>
+

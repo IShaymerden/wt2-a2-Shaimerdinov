@@ -1,5 +1,5 @@
 const repo = require("../models/transactions.repository");
-const { randomUUID } = require("node:crypto");
+const exchange = require("./exchange.client");
 const groups = {
   income: ["Salary", "Freelance", "Gift"],
   expense: [
@@ -43,6 +43,8 @@ const schema = {
     },
   },
   currency: { type: "enum", required: true, values: currencies },
+  account:{type:"enum",values:["Main","Cash","Savings","Travel","Study"],default:"Main"},
+  reference:{type:"string",max:80},
   note: { type: "string", max: 200 },
 };
 const query = {
@@ -51,28 +53,9 @@ const query = {
   sort: { type: "enum", values: sorts, default: "date" },
   order: { type: "enum", values: ["asc", "desc"], default: "desc" },
   page: { type: "integer", min: 1, max: 1000000, default: 1 },
-  limit: { type: "integer", min: 1, max: 100 },
+  limit: { type: "integer", min: 1, max: 50 },
 };
-async function list({ q, type, sort, order, page, limit }) {
-  const rows = (await repo.read()).filter(
-    (row) =>
-      (!type || type === row.type) &&
-      [row.note, row.category, row.type, row.currency, row.date].some((s) =>
-        s.toLowerCase().includes(q.toLowerCase()),
-      ),
-  );
-  rows.sort((a, b) => {
-    const diff =
-      sort === "amount" ? a.amount - b.amount : a[sort].localeCompare(b[sort]);
-    return order === "asc" ? diff : -diff;
-  });
-  const start = (page - 1) * limit;
-  return { rows: rows.slice(start, start + limit), total: rows.length };
-}
-async function find(id) {
-  return (await repo.read()).find((row) => row.id === id);
-}
-function save(fields, id) {
+async function save(fields, id) {
   if (
     !groups[fields.type].includes(fields.category) &&
     !groups.both.includes(fields.category)
@@ -87,27 +70,11 @@ function save(fields, id) {
       { code: "CATEGORY_MISMATCH" },
     );
   }
-  return repo.change((rows) => {
-    const now = new Date().toISOString();
-    if (!id) {
-      const item = {
-        ...fields,
-        id: randomUUID(),
-        createdAt: now,
-        updatedAt: now,
-      };
-      rows.push(item);
-      return item;
-    }
-    const item = rows.find((row) => row.id === id);
-    if (item) Object.assign(item, fields, { updatedAt: now });
-    return item;
-  });
+ const quote=await exchange.convert(fields.currency,fields.amount)
+ return repo.save({...fields,amountKzt:quote.amountKzt},id)
 }
-function remove(id) {
-  return repo.change((rows) => {
-    const i = rows.findIndex((row) => row.id === id);
-    return i === -1 ? null : rows.splice(i, 1)[0];
-  });
+async function report(range){
+ if(range.from&&range.to&&range.from>range.to)throw Object.assign(new Error("Invalid date range."),{status:400})
+ return repo.report(range)
 }
-module.exports = { schema, query, today, list, find, save, remove };
+module.exports={schema,query,today,list:repo.list,find:repo.find,save,remove:repo.remove,report}
