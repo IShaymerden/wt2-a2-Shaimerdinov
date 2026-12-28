@@ -2,6 +2,7 @@ module.exports = (err, req, res, next) => {
   if (res.headersSent) return next(err);
   const conflict = err.code === "CATEGORY_MISMATCH";
   const dbErrors = {
+    23001: [409, 'A receipt references this transaction.'],
     23505: [409, "This reference already exists.", "reference"],
     23503:
       req.method === "DELETE" || req.path.endsWith("/delete")
@@ -46,3 +47,4 @@ module.exports = (err, req, res, next) => {
     return res.render(res.locals.formView, { errors });
   res.render("error", { status, message, errors });
 };
+
